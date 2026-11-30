@@ -339,7 +339,7 @@ const BudgetOverview: React.FC<BudgetOverviewProps> = ({
                   <Typography variant="h6" fontWeight="bold" color="text.primary">Histórico de Orçamento</Typography>
                   <Tooltip title="Histórico de orçamentos por ano"><InfoOutlined fontSize="small" color="action" /></Tooltip>
                 </Box>
-                <Box sx={{ height: 300, width: '100%' }}>
+                <Box sx={{ height: 300, width: '100%', fontFamily: theme.typography.fontFamily }}>
                   <ResponsiveContainer width="100%" height="100%">
                     <RechartBarChart data={chartData} margin={{ top: 5, right: 30, left: 20, bottom: 5 }}>
                       <CartesianGrid strokeDasharray="3 3" />

@@ -31,13 +31,14 @@ import {
   Tooltip as RechartTooltip,
   Legend,
   ResponsiveContainer,
-  PieChart,
-  Pie,
-  Cell,
 } from 'recharts';
 import { formatNumberToBRL } from '../../helpers/formatter';
 import StatCard from '../../components/custom/StatCard';
-import { BudgetSummaryDTO } from '../../services/budgetService';
+import {
+  AssistanceIdValueDTO,
+  BudgetSummaryDTO,
+} from '../../services/budgetService';
+import BudgetCharts from './BudgetCharts';
 
 interface TableCellHeaderProps {
   text: string;
@@ -134,6 +135,7 @@ interface BudgetOverviewProps {
   yearsLoading: boolean;
   onYearChange: (event: React.ChangeEvent<{ value: unknown }>) => void;
   solicitacoes?: SolicitacaoDTO[];
+  yearRequests?: AssistanceIdValueDTO[];
   
   totalCeapgBudget?: number;
   usedCeapgBudget?: number;
@@ -165,6 +167,7 @@ const BudgetOverview: React.FC<BudgetOverviewProps> = ({
   yearsLoading,
   onYearChange,
   solicitacoes = [],
+  yearRequests = [],
   
   totalCeapgBudget = 0,
   usedCeapgBudget = 0,
@@ -256,24 +259,6 @@ const BudgetOverview: React.FC<BudgetOverviewProps> = ({
     restanteReal: Number(item.remainingBudget),
   }));
 
-  // 1. Gráfico PROAP Original
-  const pieChartDataProap = totalBudget > 0 ? [
-    { name: 'Utilizado', value: Number(usedBudget), color: theme.palette.warning.main },
-    { name: 'Restante', value: Number(remainingBudget), color: theme.palette.success.main },
-  ] : [];
-
-  // 2. Gráfico Previsto 
-  const pieChartDataPrevisto = totalBudget > 0 ? [
-    { name: 'Consumo Previsto', value: Number(consumoPrevisto), color: theme.palette.primary.main },
-    { name: 'Saldo Previsto', value: Number(saldoPrevisto > 0 ? saldoPrevisto : 0), color: '#e0e0e0' },
-  ] : [];
-
-  // 3. Gráfico Real
-  const pieChartDataReal = totalBudget > 0 ? [
-    { name: 'Consumo Real', value: Number(consumoReal), color: theme.palette.success.main },
-    { name: 'Saldo Real', value: Number(saldoReal > 0 ? saldoReal : 0), color: '#e0e0e0' },
-  ] : [];
-
   return (
     <>
       <FormControl fullWidth sx={{ mb: 3 }}>
@@ -322,7 +307,7 @@ const BudgetOverview: React.FC<BudgetOverviewProps> = ({
                 <Stack spacing={2}>
                   <StatCard title="Orçamento Total" value={formatNumberToBRL(Number(totalBudget))} icon={<Square />} color="primary.main" />
                   <StatCard title="Aprovado em reunião" value={formatNumberToBRL(Number(consumoPrevisto))} secondaryText={`${percentualPrevisto}% do orçamento total`} icon={<Square />} color="warning.main" />
-                  <StatCard title="Restante" value={formatNumberToBRL(Number(saldoPrevisto))} secondaryText={`${100 - percentualPrevisto}% do orçamento total restante`} icon={<Square />} color="success.main" />
+                  <StatCard title="Restante" value={formatNumberToBRL(Number(saldoPrevisto))} secondaryText={saldoPrevisto < 0 ? `Estouro de ${percentualPrevisto - 100}% do orçamento total` : `${100 - percentualPrevisto}% do orçamento total restante`} icon={<Square />} color={saldoPrevisto < 0 ? 'error.main' : 'success.main'} />
                 </Stack>
               </Box>
 
@@ -334,100 +319,18 @@ const BudgetOverview: React.FC<BudgetOverviewProps> = ({
                 <Stack spacing={2}>
                   <StatCard title="Orçamento Total CEAPG" value={formatNumberToBRL(Number(totalBudget))} icon={<Square />} color="primary.main" />
                   <StatCard title="Utilizado CEAPG" value={formatNumberToBRL(Number(consumoReal))} secondaryText={`${percentualReal}% do orçamento CEAPG`} icon={<Square />} color="warning.main" />
-                  <StatCard title="Restante CEAPG" value={formatNumberToBRL(Number(saldoReal))} secondaryText={`${100 - percentualReal}% do orçamento CEAPG restante`} icon={<Square />} color="success.main" />
+                  <StatCard title="Restante CEAPG" value={formatNumberToBRL(Number(saldoReal))} secondaryText={saldoReal < 0 ? `Estouro de ${percentualReal - 100}% do orçamento CEAPG` : `${100 - percentualReal}% do orçamento CEAPG restante`} icon={<Square />} color={saldoReal < 0 ? 'error.main' : 'success.main'} />
                 </Stack>
               </Box>
             </Box>
 
-            {/* GRÁFICOS DE PIZZA LADO A LADO */}
-            <Box sx={{ display: 'flex', flexDirection: { xs: 'column', md: 'row' }, gap: 3, mb: 5 }}>
-              
-              {/* Gráfico 1: TOTAL Proap */}
-              <Paper elevation={0} sx={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', p: 3, borderRadius: 2, border: `1px solid ${theme.palette.divider}` }}>
-                <Typography variant="subtitle2" fontWeight="bold" color="text.secondary" sx={{ mb: 2 }}>Distribuição Total PROAP</Typography>
-                <Box sx={{ position: 'relative', width: '100%', height: '100%', minHeight: '220px' }}>
-                  <ResponsiveContainer width="100%" height="100%">
-                    <PieChart>
-                      <Pie 
-                        data={pieChartDataProap} 
-                        cx="50%" cy="50%" 
-                        innerRadius={70} outerRadius={95} 
-                        paddingAngle={3} stroke="#fff" strokeWidth={2}
-                        dataKey="value" startAngle={90} endAngle={-270} nameKey="name"
-                      >
-                        {pieChartDataProap.map((entry, index) => <Cell key={`cell-${index}`} fill={entry.color} />)}
-                      </Pie>
-                      <RechartTooltip formatter={(value: number) => [formatNumberToBRL(value), 'Valor']} />
-                    </PieChart>
-                  </ResponsiveContainer>
-                  <Box sx={{ position: 'absolute', top: 0, left: 0, bottom: 0, right: 0, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', pointerEvents: 'none' }}>
-                    <Typography variant="caption" color="text.secondary">Total PROAP</Typography>
-                    <Typography variant="subtitle1" color="text.primary" fontWeight="bold" sx={{ wordBreak: 'break-word', textAlign: 'center' }}>{formatNumberToBRL(Number(totalBudget))}</Typography>
-                  </Box>
-                </Box>
-              </Paper>
-
-              {/* Gráfico 2: TOTAL Previsto */}
-              <Paper elevation={0} sx={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', p: 3, borderRadius: 2, border: `1px solid ${theme.palette.divider}` }}>
-                <Typography variant="subtitle2" fontWeight="bold" color="text.secondary" sx={{ mb: 2 }}>Orçamento Previsto</Typography>
-                <Box sx={{ position: 'relative', width: '100%', height: '100%', minHeight: '220px' }}>
-                  <ResponsiveContainer width="100%" height="100%">
-                    <PieChart>
-                      <Pie 
-                        data={pieChartDataPrevisto} 
-                        cx="50%" cy="50%" 
-                        innerRadius={70} outerRadius={95} 
-                        paddingAngle={3} stroke="#fff" strokeWidth={2} 
-                        dataKey="value" startAngle={90} endAngle={-270} nameKey="name"
-                      >
-                        {pieChartDataPrevisto.map((entry, index) => <Cell key={`cell-${index}`} fill={entry.color} />)}
-                      </Pie>
-                      <RechartTooltip formatter={(value: number) => [formatNumberToBRL(value), 'Valor']} />
-                    </PieChart>
-                  </ResponsiveContainer>
-                  <Box sx={{ position: 'absolute', top: 0, left: 0, bottom: 0, right: 0, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', px: 1, pointerEvents: 'none' }}>
-                    <Typography variant="caption" color="text.secondary" sx={{ lineHeight: 1 }}>Consumo Previsto</Typography>
-                    <Typography variant="subtitle1" color="primary.main" fontWeight="bold" sx={{ textAlign: 'center', mt: 0.25, mb: 0.25, fontSize: '1.05rem' }}>
-                      {formatNumberToBRL(Number(consumoPrevisto))}
-                    </Typography>
-                    <Typography variant="caption" color="text.secondary" sx={{ fontSize: '0.72rem', opacity: 0.85 }}>
-                      de {formatNumberToBRL(Number(totalBudget))}
-                    </Typography>
-                  </Box>
-                </Box>
-              </Paper>
-
-              {/* Gráfico 3: TOTAL Real */}
-              <Paper elevation={0} sx={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', p: 3, borderRadius: 2, border: `1px solid ${theme.palette.divider}` }}>
-                <Typography variant="subtitle2" fontWeight="bold" color="text.secondary" sx={{ mb: 2 }}>Orçamento Real</Typography>
-                <Box sx={{ position: 'relative', width: '100%', height: '100%', minHeight: '220px' }}>
-                  <ResponsiveContainer width="100%" height="100%">
-                    <PieChart>
-                      <Pie 
-                        data={pieChartDataReal} 
-                        cx="50%" cy="50%" 
-                        innerRadius={70} outerRadius={95} 
-                        paddingAngle={3} stroke="#fff" strokeWidth={2} 
-                        dataKey="value" startAngle={90} endAngle={-270} nameKey="name"
-                      >
-                        {pieChartDataReal.map((entry, index) => <Cell key={`cell-${index}`} fill={entry.color} />)}
-                      </Pie>
-                      <RechartTooltip formatter={(value: number) => [formatNumberToBRL(value), 'Valor']} />
-                    </PieChart>
-                  </ResponsiveContainer>
-                  <Box sx={{ position: 'absolute', top: 0, left: 0, bottom: 0, right: 0, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', px: 1, pointerEvents: 'none' }}>
-                    <Typography variant="caption" color="text.secondary" sx={{ lineHeight: 1 }}>Consumo Real</Typography>
-                    <Typography variant="subtitle1" color="success.main" fontWeight="bold" sx={{ textAlign: 'center', mt: 0.25, mb: 0.25, fontSize: '1.05rem' }}>
-                      {formatNumberToBRL(Number(consumoReal))}
-                    </Typography>
-                    <Typography variant="caption" color="text.secondary" sx={{ fontSize: '0.72rem', opacity: 0.85 }}>
-                      de {formatNumberToBRL(Number(totalBudget))}
-                    </Typography>
-                  </Box>
-                </Box>
-              </Paper>
-
-            </Box>
+            <BudgetCharts
+              year={selectedYear}
+              totalBudget={Number(totalBudget)}
+              usedBudget={consumoPrevisto}
+              usedCeapgBudget={consumoReal}
+              requests={yearRequests}
+            />
 
             {/* --- GRÁFICO DE BARRAS DE HISTÓRICO --- */}
             {chartData.length > 0 && (

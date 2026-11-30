@@ -36,6 +36,7 @@ import useCeapgRequests from '../../hooks/admin/useLoadCeapgRequests';
 import useLoadApprovedRequests from '../../hooks/admin/useLoadApprovedRequests';
 import useLoadBudget from '../../hooks/admin/useLoadBudget';
 import useLoadHistoricalBudget from '../../hooks/admin/useLoadHistoricalBudget';
+import { parseRequestDate } from '../../helpers/budgetCharts';
 
 interface TabPanelProps {
   children?: React.ReactNode;
@@ -89,13 +90,16 @@ const AdminDashboardContainer = () => {
 
   const ceapg = useCeapgRequests();
   const solicitationRequests = useLoadApprovedRequests();
+  // Instância própria: os filtros da aba "Solicitações Aprovadas" não alteram os gráficos.
+  const chartRequests = useLoadApprovedRequests();
   const budgetByYear = useLoadBudget();
   const historicalData = useLoadHistoricalBudget();
 
   useEffect(() => {
     budgetByYear.getBudget(selectedYear);
     solicitationRequests.getApprovedRequests(`01/01/${selectedYear}`, `31/12/${selectedYear}`);
-    ceapg.getCeapg();
+    chartRequests.getApprovedRequests(`01/01/${selectedYear}`, `31/12/${selectedYear}`);
+    ceapg.getCeapg(`01/01/${selectedYear}`, `31/12/${selectedYear}`);
   }, [selectedYear]);
 
   useEffect(() => {
@@ -204,6 +208,8 @@ const AdminDashboardContainer = () => {
   
   const usedCeapgCalculado = ceapgList
     .filter((req: any) => !!req.avaliadorCeapg)
+    // A lista de demandas extras vem sem filtro de data da API.
+    .filter((req: any) => req.tipoDemanda !== 'EXTRA' || parseRequestDate(req.createdAt)?.year === selectedYear)
     .reduce((acc: number, req: any) => acc + Number(req.custoFinalCeapg ?? req.valorAprovado ?? 0), 0);
 
   const remainingCeapgCalculado = totalCeapgCalculado - usedCeapgCalculado;
@@ -298,6 +304,7 @@ const AdminDashboardContainer = () => {
               usedCeapgPercentage={percentageCeapgCalculado}
               
               selectedYear={selectedYear}
+              yearRequests={chartRequests.approvedRequests}
               historicalData={historicalData.historicalBudget}
               availableYears={historicalData.availableYears}
               yearsLoading={historicalData.yearsLoading}

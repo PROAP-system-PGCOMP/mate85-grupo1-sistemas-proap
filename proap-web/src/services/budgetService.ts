@@ -16,6 +16,7 @@ export interface AssistanceIdValueDTO {
   perfil?: string;
   custoFinalCeapg?: number | null;
   avaliadorCeapg?: string | null;
+  valorAprovado?: number | null;
   isExtra?: boolean;
 }
 
@@ -85,6 +86,7 @@ export const getTotalAssistanceRequestsValue = async (
         
       dataAvaliacaoProap: req.dataAvaliacaoProap || req.dataAvaliacaoCeapg || '-',
       avaliadorProap: req.avaliadorProap?.name || req.avaliadorProap || req.avaliadorCeapg?.name || '-',
+      valorAprovado: req.valorAprovado,
       isExtra: true 
     }));
 

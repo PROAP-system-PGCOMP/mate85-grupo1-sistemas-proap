@@ -68,24 +68,30 @@ const BudgetCharts: React.FC<BudgetChartsProps> = ({
   const steps = budgetWaterfall(totalBudget, usedBudget, requests, year);
 
   return (
-    <Box sx={{ mb: 2 }}>
+    // O texto dos gráficos (SVG) herda a fonte daqui; sem isso cai na serifada do navegador.
+    <Box sx={{ mb: 2, fontFamily: theme.typography.fontFamily }}>
       <ChartCard
         title="Consumo contra o limite"
         description={`Limite de ${year}: ${formatNumberToBRL(totalBudget)}`}
       >
-        {usage.map((item) => (
-          <Typography key={item.nome} variant="body2">
-            {item.nome}: {formatNumberToBRL(item.total)} · {item.percentual}% ·{' '}
-            <Box
-              component="span"
-              sx={{ color: item.acima > 0 ? 'error.main' : 'text.secondary' }}
-            >
-              {item.acima > 0
-                ? `estouro de ${formatNumberToBRL(item.acima)}`
-                : `disponível ${formatNumberToBRL(item.disponivel)}`}
-            </Box>
-          </Typography>
-        ))}
+        <Box sx={{ pb: 3 }}>
+          {usage.map((item) => (
+            <Typography key={item.nome} variant="body2">
+              <Box component="strong" sx={{ fontWeight: 'bold' }}>
+                {item.nome}:
+              </Box>{' '}
+              {formatNumberToBRL(item.total)} · {item.percentual}% ·{' '}
+              <Box
+                component="span"
+                sx={{ color: item.acima > 0 ? 'error.main' : 'text.secondary' }}
+              >
+                {item.acima > 0
+                  ? `estouro de ${formatNumberToBRL(item.acima)}`
+                  : `disponível ${formatNumberToBRL(item.disponivel)}`}
+              </Box>
+            </Typography>
+          ))}
+        </Box>
         <ResponsiveContainer width="100%" height={180}>
           <BarChart data={usage} layout="vertical" margin={{ right: 30 }}>
             <XAxis type="number" tickFormatter={compact} />
